@@ -1,7 +1,7 @@
 parser_misc Summary:
-AST Parsed     : 197/197 (100.00%)
-Positive Passed: 197/197 (100.00%)
-Negative Passed: 340/340 (100.00%)
+AST Parsed     : 203/203 (100.00%)
+Positive Passed: 203/203 (100.00%)
+Negative Passed: 346/346 (100.00%)
 
   × TS(1029): 'declare' modifier must precede 'abstract' modifier.
    ╭─[misc/fail/abstract-declare-property-order.ts:2:14]
@@ -6104,6 +6104,20 @@ Negative Passed: 340/340 (100.00%)
    ·                          ╰── `=>` expected
    ╰────
 
+  × TS(1545): 'using' declarations are not allowed in ambient contexts.
+   ╭─[misc/fail/ts-ambient-using-declarations.d.mts:1:1]
+ 1 │ using resource: null;
+   · ────────────────────
+ 2 │ await using pending: null;
+   ╰────
+
+  × TS(1546): 'await using' declarations are not allowed in ambient contexts.
+   ╭─[misc/fail/ts-ambient-using-declarations.d.mts:2:1]
+ 1 │ using resource: null;
+ 2 │ await using pending: null;
+   · ─────────────────────────
+   ╰────
+
   × Expected `=>` but found `:`
    ╭─[misc/fail/ts-constructor-type-colon-separator.ts:1:17]
  1 │ type F = new () : number;
@@ -6190,6 +6204,14 @@ Negative Passed: 340/340 (100.00%)
    · ──
    ╰────
 
+  × `await` is only allowed within async functions and at the top levels of modules
+   ╭─[misc/fail/ts-enum-member-top-level-await.ts:2:21]
+ 1 │ declare const x: Promise<number>;
+ 2 │ export enum E { A = await x }
+   ·                     ─────
+   ╰────
+  help: Either remove this `await` or add the `async` keyword to the enclosing function
+
   × Expected function name
    ╭─[misc/fail/ts-function-declaration-type-parameters-missing-name.ts:1:9]
  1 │ function<T>() {}
@@ -6256,6 +6278,14 @@ Negative Passed: 340/340 (100.00%)
    ·             ╰── `=>` expected
    ╰────
 
+  × Unexpected token
+   ╭─[misc/fail/ts-heritage-type-arguments-await.cts:2:21]
+ 1 │ async function f() {
+ 2 │   class C extends B<await> {}
+   ·                     ─────
+ 3 │ }
+   ╰────
+
   × TS(1009): Trailing comma not allowed.
    ╭─[misc/fail/ts-interface-invalid-heritage.ts:1:22]
  1 │ interface A extends B, {}
@@ -6276,6 +6306,40 @@ Negative Passed: 340/340 (100.00%)
  2 │ interface B extends this {}
  3 │ interface C extends this.D {}
    ·                     ──────
+   ╰────
+
+  × A property cannot be both optional and definite.
+   ╭─[misc/fail/ts-optional-definite-property-trivia.ts:2:4]
+ 1 │ class C {
+ 2 │   a? !: number;
+   ·    ─ ─
+ 3 │   b? /* comment */ !: number;
+   ╰────
+  help: Remove either the `?` or the `!`
+
+  × A property cannot be both optional and definite.
+   ╭─[misc/fail/ts-optional-definite-property-trivia.ts:3:4]
+ 2 │   a? !: number;
+ 3 │   b? /* comment */ !: number;
+   ·    ─               ─
+ 4 │ }
+   ╰────
+  help: Remove either the `?` or the `!`
+
+  × Unexpected token
+   ╭─[misc/fail/ts-type-arguments-await.cts:2:10]
+ 1 │ async function f() {
+ 2 │   g<await>();
+   ·          ─
+ 3 │ }
+   ╰────
+
+  × Unexpected token
+   ╭─[misc/fail/ts-type-arguments-yield.cts:2:13]
+ 1 │ function* f() {
+ 2 │   g<T, yield>();
+   ·             ─
+ 3 │ }
    ╰────
 
   × `await` is only allowed within async functions and at the top levels of modules

@@ -270,14 +270,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     pub(super) fn parse_expression_or_labeled_statement(&mut self) -> Statement<'a> {
         let start = self.cur_start();
         let expr = self.parse_expr();
-        if let Expression::Identifier(ident) = &expr {
-            // Section 14.13 Labelled Statement
-            // Avoids lookahead for a labeled statement, which is on a hot path
-            if self.eat(Kind::Colon) {
-                let label = LabelIdentifier::new(ident.span, ident.name, self);
-                let body = self.parse_statement_list_item(StatementContext::Label);
-                return Statement::new_labeled_statement(self.end_span(start), label, body, self);
-            }
+        // Section 14.13 Labelled Statement
+        // Avoids lookahead for a labeled statement, which is on a hot path
+        // Without `preserve_parens`, the identifier from `(x)` starts after the `(`.
+        if let Expression::Identifier(ident) = &expr
+            && ident.span.start == start
+            && self.eat(Kind::Colon)
+        {
+            let label = LabelIdentifier::new(ident.span, ident.name, self);
+            let body = self.parse_statement_list_item(StatementContext::Label);
+            return Statement::new_labeled_statement(self.end_span(start), label, body, self);
         }
         self.parse_expression_statement(start, expr)
     }
@@ -483,8 +485,21 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         // `async` is allowed as `for (async of ...)` if `async` is escaped
         let is_async = self.at(Kind::Async) && !self.cur_token().escaped();
         let expr_start = self.cur_start();
+        let init_parenthesized = self.at(Kind::LParen);
 
         let init_expression = self.context_remove(Context::In, ParserImpl::parse_expr);
+
+        // Without `preserve_parens`, `([x])` parses to a bare array, which
+        // `AssignmentTarget::cover` would accept as a pattern in `for (([x]) of xs)`.
+        if init_parenthesized
+            && matches!(
+                init_expression,
+                Expression::ArrayExpression(_) | Expression::ObjectExpression(_)
+            )
+            && matches!(self.cur_kind(), Kind::In | Kind::Of)
+        {
+            return self.fatal_error(diagnostics::invalid_assignment(self.end_span(expr_start)));
+        }
 
         match self.cur_kind() {
             Kind::In => {

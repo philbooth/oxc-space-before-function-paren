@@ -1000,6 +1000,45 @@ mod test {
         }
     }
 
+    /// Only a bare array or object is a pattern in a `for-in` or `for-of` head,
+    /// also when the parentheses are not preserved.
+    #[test]
+    fn parenthesized_for_in_of_pattern() {
+        let allocator = Allocator::default();
+        for preserve_parens in [true, false] {
+            let options = ParseOptions { preserve_parens, ..ParseOptions::default() };
+            for source in
+                ["for ([x] of xs);", "for ({x} in xs);", "for ((x) of xs);", "for (([x]);;);"]
+            {
+                let ret = Parser::new(&allocator, source, SourceType::default())
+                    .with_options(options)
+                    .parse();
+                assert!(ret.diagnostics.is_empty(), "{source}, preserve_parens={preserve_parens}");
+            }
+
+            for target in ["([x])", "({x})", "([1])"] {
+                for keyword in ["in", "of"] {
+                    let source = format!("for ({target} {keyword} xs);");
+                    let ret = Parser::new(&allocator, &source, SourceType::default())
+                        .with_options(options)
+                        .parse();
+                    assert_eq!(
+                        ret.diagnostics.len(),
+                        1,
+                        "{source}, preserve_parens={preserve_parens}"
+                    );
+                    let label = &ret.diagnostics[0].labels[0];
+                    let start = label.offset() as usize;
+                    assert_eq!(
+                        &source[start..start + label.len() as usize],
+                        target,
+                        "{source}, preserve_parens={preserve_parens}"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn simple_arrow_no_side_effects_annotations() {
         for source in [
@@ -1188,6 +1227,33 @@ mod test {
                     .parse();
                 assert!(ret.program.directives.is_empty(), "{source}");
                 assert_eq!(ret.program.body.len(), body_length, "{source}");
+            }
+        }
+    }
+
+    /// A label is a bare identifier, also when the parentheses are not preserved.
+    #[test]
+    fn parenthesized_label() {
+        let allocator = Allocator::default();
+        for preserve_parens in [true, false] {
+            let options = ParseOptions { preserve_parens, ..ParseOptions::default() };
+            let ret = Parser::new(&allocator, "x: /* comment */ y:;", SourceType::default())
+                .with_options(options)
+                .parse();
+            assert!(ret.diagnostics.is_empty(), "preserve_parens={preserve_parens}");
+            let Some(Statement::LabeledStatement(outer)) = ret.program.body.first() else {
+                panic!("preserve_parens={preserve_parens}");
+            };
+            assert!(
+                matches!(outer.body, Statement::LabeledStatement(_)),
+                "preserve_parens={preserve_parens}"
+            );
+
+            for source in ["(x):;", "((x)):;", "x: (y):;"] {
+                let ret = Parser::new(&allocator, source, SourceType::default())
+                    .with_options(options)
+                    .parse();
+                assert_eq!(ret.diagnostics.len(), 1, "{source}, preserve_parens={preserve_parens}");
             }
         }
     }
