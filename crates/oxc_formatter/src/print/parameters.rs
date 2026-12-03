@@ -138,13 +138,7 @@ fn is_preceded_by_name(params: &AstNode<'_, '_, FormalParameters<'_>>) -> bool {
 /// `class C { method() {} }` and `{ get value() {} }` do. An anonymous function expression
 /// (`{ key: function () {} }`) follows its own `function` keyword instead.
 fn has_key_before_paren(function_parent: &AstNodes<'_, '_>) -> bool {
-    match function_parent {
-        AstNodes::MethodDefinition(_) => true,
-        AstNodes::ObjectProperty(property) => {
-            property.method || !matches!(property.kind, PropertyKind::Init)
-        }
-        _ => false,
-    }
+    matches!(function_parent, AstNodes::MethodDefinition(_) | AstNodes::ObjectMethodProperty(_))
 }
 
 impl<'a> FormatWrite<'a> for AstNode<'_, 'a, FormalParameter<'a>> {
